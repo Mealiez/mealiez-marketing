@@ -223,6 +223,7 @@ export function resolvePostLoginPath(
     if (candidate) return candidate;
   }
   if (role === "hr") return "/portal/hr";
+  if (role === "ambassador") return "/portal/ambassador";
   return "/opportunities";
 }
 

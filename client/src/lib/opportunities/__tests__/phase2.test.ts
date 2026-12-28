@@ -302,6 +302,46 @@ describe("Phase 2 auth and apply server logic", () => {
     assert.equal(explicitNext.redirectTo, "/opportunities/campus-ambassador/apply");
   });
 
+  it("redirects ambassador users to /portal/ambassador when no next path is given", async () => {
+    const ambSupabase = {
+      ...createMockSupabase({
+        signInResult: { data: { user: createFakeUser(), session: {} }, error: null },
+        existingConsents: [{ id: 1 }],
+      }),
+      from: (table: string) => {
+        if (table === "profiles") {
+          return {
+            select: () => ({
+              eq: () => ({
+                maybeSingle: async () => ({
+                  data: { role: "ambassador" },
+                  error: null,
+                }),
+              }),
+            }),
+            update: () => ({ eq: async () => ({ data: null, error: null }) }),
+          };
+        }
+        return {
+          select: () => ({
+            eq: () => ({
+              eq: () => ({
+                eq: () => ({ limit: async () => ({ data: [{ id: 1 }], error: null }) }),
+              }),
+            }),
+          }),
+        };
+      },
+    } as unknown as SupabaseClient;
+
+    const ambRes = await signInWithSupabase(ambSupabase, {
+      email: "amb@college.edu",
+      password: "strongpassword123",
+    });
+    assert.equal(ambRes.ok, true);
+    assert.equal(ambRes.redirectTo, "/portal/ambassador");
+  });
+
   it("handles sign-in, password reset request, and password update", async () => {
     const supabase = createMockSupabase({
       signInResult: { data: { user: createFakeUser(), session: {} }, error: null },

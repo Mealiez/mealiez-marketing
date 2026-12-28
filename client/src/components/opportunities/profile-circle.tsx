@@ -150,6 +150,16 @@ export function ProfileCircle({ session, onSignedOut }: ProfileCircleProps) {
                 HR Portal
               </Link>
             )}
+            {session.role === "ambassador" && (
+              <Link
+                href="/portal/ambassador"
+                className={styles.menuLink}
+                role="menuitem"
+                onClick={() => setMenuOpen(false)}
+              >
+                Ambassador Portal
+              </Link>
+            )}
             <Link
               href="/opportunities"
               className={styles.menuLink}
