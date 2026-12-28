@@ -116,6 +116,9 @@ export default async function HrPortalHomePage() {
           <Link href="/portal/hr/rules" className="btn-outline">
             Rules &amp; Points ({pendingRulesCount} pending)
           </Link>
+          <Link href="/portal/hr/analytics" className="btn-outline">
+            Web Analytics
+          </Link>
         </div>
       </div>
     </div>
