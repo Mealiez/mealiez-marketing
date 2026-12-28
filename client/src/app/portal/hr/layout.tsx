@@ -97,9 +97,9 @@ export default async function HrPortalLayout({
             >
               Internships
             </Link>
-            <span className={styles.navDisabled} aria-disabled="true">
-              Payouts (Phase 5)
-            </span>
+            <Link href="/portal/hr/payouts" className={styles.navLink}>
+              Payouts
+            </Link>
             <span className={styles.navDisabled} aria-disabled="true">
               Tasks &amp; Rules (Phase 6)
             </span>

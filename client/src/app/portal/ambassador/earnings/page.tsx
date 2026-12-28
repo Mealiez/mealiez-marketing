@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { formatPaiseToInr } from "@/lib/opportunities/ambassador-services";
+import { computeNextEligiblePayoutIso } from "@/lib/opportunities/payout-services";
 import { getAuthenticatedUser } from "@/lib/opportunities/supabase-ssr";
+import { RequestPayoutPanel } from "./request-payout-panel";
 import styles from "../ambassador.module.css";
 
 export const metadata: Metadata = {
@@ -37,6 +39,8 @@ export default async function AmbassadorEarningsPage() {
   const { supabase, user } = await getAuthenticatedUser();
 
   const [
+    { data: ambassador },
+    { data: payoutAccount },
     { data: wallet },
     { data: activeRule },
     { data: payoutRequests },
@@ -45,6 +49,16 @@ export default async function AmbassadorEarningsPage() {
   ] =
     supabase && user
       ? await Promise.all([
+          supabase
+            .from("ambassadors")
+            .select("status")
+            .eq("id", user.id)
+            .maybeSingle(),
+          supabase
+            .from("payout_accounts")
+            .select("upi_id, verified_at")
+            .eq("ambassador_id", user.id)
+            .maybeSingle(),
           supabase
             .from("ambassador_wallet")
             .select(
@@ -61,7 +75,7 @@ export default async function AmbassadorEarningsPage() {
           supabase
             .from("payout_requests")
             .select(
-              "id, coins, amount_paise, upi_id, status, utr, reason, requested_at, paid_at"
+              "id, coins, amount_paise, upi_id, status, utr, reason, requested_at, decided_at, paid_at"
             )
             .eq("ambassador_id", user.id)
             .order("requested_at", { ascending: false }),
@@ -81,6 +95,8 @@ export default async function AmbassadorEarningsPage() {
       : [
           { data: null },
           { data: null },
+          { data: null },
+          { data: null },
           { data: [] },
           { data: [] },
           { data: [] },
@@ -94,6 +110,17 @@ export default async function AmbassadorEarningsPage() {
   const openRequestPaise = payouts
     .filter((r) => r.status === "requested" || r.status === "payment_failed")
     .reduce((sum, r) => sum + Number(r.amount_paise || 0), 0);
+  const hasOpenRequest = payouts.some(
+    (r) => r.status === "requested" || r.status === "payment_failed"
+  );
+
+  const nextEligibleIso =
+    activeRule && typeof activeRule.cooldown_days === "number"
+      ? computeNextEligiblePayoutIso(payouts, activeRule.cooldown_days)
+      : null;
+  const nextEligibleAt = nextEligibleIso
+    ? formatDateTime(nextEligibleIso)
+    : null;
 
   return (
     <div>
@@ -147,6 +174,27 @@ export default async function AmbassadorEarningsPage() {
       </section>
 
       <div className={styles.stack}>
+        <RequestPayoutPanel
+          coinsAvailable={Number(wallet?.coins_available ?? 0)}
+          minCoinsRequired={
+            activeRule ? Number(activeRule.min_coins_to_request) : null
+          }
+          maxCoinsPerRequest={
+            activeRule && activeRule.max_coins_per_request != null
+              ? Number(activeRule.max_coins_per_request)
+              : null
+          }
+          cooldownDays={activeRule ? Number(activeRule.cooldown_days) : null}
+          hasActiveRule={Boolean(activeRule)}
+          ambassadorStatus={
+            typeof ambassador?.status === "string" ? ambassador.status : null
+          }
+          hasUpi={Boolean(payoutAccount?.upi_id)}
+          upiVerified={Boolean(payoutAccount?.verified_at)}
+          hasOpenRequest={hasOpenRequest}
+          nextEligibleAt={nextEligibleAt}
+        />
+
         <section className={styles.panel}>
           <h2 className={styles.panelTitle}>Current published rule</h2>
           {!activeRule ? (
@@ -197,7 +245,7 @@ export default async function AmbassadorEarningsPage() {
               </dl>
               <p className={styles.helpText} style={{ marginTop: "var(--space-4)" }}>
                 Final payout amounts are calculated by the server when you submit
-                a payout request. Payout requests are added in Phase 5.
+                a payout request.
               </p>
             </>
           )}
