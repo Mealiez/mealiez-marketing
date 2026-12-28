@@ -17,6 +17,17 @@ export const MOTIVATION_MAX_LENGTH = 500;
 export const QUESTION_ANSWER_MAX_LENGTH = 1000;
 export const MIN_PASSWORD_LENGTH = 10;
 
+const RESERVED_SLUGS = new Set(["apply", "sign-in", "sign-up"]);
+
+export function isValidOpportunitySlug(slug: unknown): slug is string {
+  return (
+    typeof slug === "string" &&
+    slug.length > 0 &&
+    !RESERVED_SLUGS.has(slug) &&
+    /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)
+  );
+}
+
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const INDIA_PHONE_REGEX = /^[0-9]{10}$/;
 

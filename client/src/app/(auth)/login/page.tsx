@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { resolvePostLoginPath } from "@/lib/opportunities/auth-services";
 import { getAuthenticatedUser } from "@/lib/opportunities/supabase-ssr";
 import { sanitizeNextPath } from "@/lib/opportunities/validation";
 import { StudentAuthForm } from "./student-auth-form";
@@ -18,12 +19,21 @@ type PageProps = {
 
 export default async function StudentLoginPage({ searchParams }: PageProps) {
   const { next, error, mode } = await searchParams;
-  const safeNext = sanitizeNextPath(next, "/opportunities");
+  const explicitNext = next ? sanitizeNextPath(next, "") : "";
   const initialMode = mode === "sign-up" ? "sign-up" : "login";
 
-  const { user } = await getAuthenticatedUser();
+  const { supabase, user } = await getAuthenticatedUser();
   if (user) {
-    redirect(safeNext);
+    let role: string | null = null;
+    if (supabase) {
+      const { data: profile } = await supabase
+        .from("profiles")
+        .select("role")
+        .eq("id", user.id)
+        .maybeSingle();
+      role = typeof profile?.role === "string" ? profile.role : null;
+    }
+    redirect(resolvePostLoginPath(role, explicitNext));
   }
 
   const initialError =
@@ -41,7 +51,7 @@ export default async function StudentLoginPage({ searchParams }: PageProps) {
         </Link>
         <div className={styles.card}>
           <StudentAuthForm
-            nextPath={safeNext}
+            nextPath={explicitNext}
             initialMode={initialMode}
             initialError={initialError}
           />

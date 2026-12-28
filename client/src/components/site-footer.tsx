@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { motion, useInView } from "framer-motion";
 import { useRef } from "react";
 import { Icon } from "@/components/ui/icon";
@@ -63,7 +64,28 @@ const socials = [
 
 const easeOut = [0.22, 1, 0.36, 1] as [number, number, number, number];
 
+function isPortalPath(pathname: string | null): boolean {
+  if (!pathname) return false;
+  return (
+    pathname === "/portal/hr" ||
+    pathname.startsWith("/portal/hr/") ||
+    pathname === "/portal/ambassador" ||
+    pathname.startsWith("/portal/ambassador/")
+  );
+}
+
 export function SiteFooter() {
+  const pathname = usePathname();
+
+  // Hide the marketing site footer only on HR and Campus Ambassador portals.
+  if (isPortalPath(pathname)) {
+    return null;
+  }
+
+  return <SiteFooterInner />;
+}
+
+function SiteFooterInner() {
   const footerRef = useRef<HTMLDivElement>(null);
   const isInView = useInView(footerRef, { once: true, margin: "-80px 0px" });
 

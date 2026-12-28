@@ -2,10 +2,9 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
 import styles from "./profile-circle.module.css";
 
-interface SessionState {
+export interface NavbarSessionState {
   loaded: boolean;
   signedIn: boolean;
   email: string;
@@ -13,7 +12,7 @@ interface SessionState {
   role: string;
 }
 
-const signedOutState: SessionState = {
+export const SIGNED_OUT_SESSION: NavbarSessionState = {
   loaded: true,
   signedIn: false,
   email: "",
@@ -41,53 +40,15 @@ function getRoleLabel(role: string): string {
   return "Student account";
 }
 
-export function ProfileCircle() {
-  const pathname = usePathname();
-  const [session, setSession] = useState<SessionState>({
-    loaded: false,
-    signedIn: false,
-    email: "",
-    fullName: "",
-    role: "",
-  });
+interface ProfileCircleProps {
+  session: NavbarSessionState;
+  onSignedOut?: () => void;
+}
+
+export function ProfileCircle({ session, onSignedOut }: ProfileCircleProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const wrapRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    let active = true;
-
-    fetch("/api/opportunities/session", { cache: "no-store" })
-      .then((res) => (res.ok ? res.json() : { signedIn: false }))
-      .then(
-        (data: {
-          signedIn?: boolean;
-          email?: string;
-          fullName?: string;
-          role?: string;
-        }) => {
-          if (!active) return;
-          if (data?.signedIn) {
-            setSession({
-              loaded: true,
-              signedIn: true,
-              email: data.email || "",
-              fullName: data.fullName || "",
-              role: data.role || "applicant",
-            });
-          } else {
-            setSession(signedOutState);
-          }
-        }
-      )
-      .catch(() => {
-        if (active) setSession(signedOutState);
-      });
-
-    return () => {
-      active = false;
-    };
-  }, [pathname]);
 
   useEffect(() => {
     function handleOutside(event: MouseEvent) {
@@ -111,8 +72,8 @@ export function ProfileCircle() {
     setSigningOut(true);
     try {
       await fetch("/api/opportunities/sign-out", { method: "POST" });
-      setSession(signedOutState);
       setMenuOpen(false);
+      onSignedOut?.();
       window.location.assign("/opportunities");
     } finally {
       setSigningOut(false);
@@ -179,6 +140,16 @@ export function ProfileCircle() {
           </div>
 
           <div className={styles.menuActions}>
+            {session.role === "hr" && (
+              <Link
+                href="/portal/hr"
+                className={styles.menuLink}
+                role="menuitem"
+                onClick={() => setMenuOpen(false)}
+              >
+                HR Portal
+              </Link>
+            )}
             <Link
               href="/opportunities"
               className={styles.menuLink}

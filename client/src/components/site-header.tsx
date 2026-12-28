@@ -7,7 +7,11 @@ import { motion, AnimatePresence, useSpring, useTransform } from "framer-motion"
 import { RippleSurface } from "@/components/ux/ripple-effect";
 import { navMenus } from "@/lib/site-data";
 import { Icon } from "@/components/ui/icon";
-import { ProfileCircle } from "@/components/opportunities/profile-circle";
+import {
+  ProfileCircle,
+  SIGNED_OUT_SESSION,
+  type NavbarSessionState,
+} from "@/components/opportunities/profile-circle";
 
 const mainNavLinks = [
   { href: "/",                  label: "Home" },
@@ -513,6 +517,13 @@ export function SiteHeader() {
   const [mobileOpportunities, setMobileOpportunities] = useState(false);
   const [scrolled,        setScrolled]        = useState(false);
   const [hidden,          setHidden]          = useState(false);
+  const [session, setSession] = useState<NavbarSessionState>({
+    loaded: false,
+    signedIn: false,
+    email: "",
+    fullName: "",
+    role: "",
+  });
 
   const lastScrollY  = useRef(0);
   const ctaRef       = useRef<HTMLAnchorElement>(null);
@@ -543,6 +554,41 @@ export function SiteHeader() {
     setMobileProduct(false);
     setMobileSolutions(false);
     setMobileOpportunities(false);
+  }, [path]);
+
+  /* ── Sync signed-in session state for Login link & ProfileCircle ─ */
+  useEffect(() => {
+    let active = true;
+    fetch("/api/opportunities/session", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : { signedIn: false }))
+      .then(
+        (data: {
+          signedIn?: boolean;
+          email?: string;
+          fullName?: string;
+          role?: string;
+        }) => {
+          if (!active) return;
+          if (data?.signedIn) {
+            setSession({
+              loaded: true,
+              signedIn: true,
+              email: data.email || "",
+              fullName: data.fullName || "",
+              role: data.role || "applicant",
+            });
+          } else {
+            setSession(SIGNED_OUT_SESSION);
+          }
+        }
+      )
+      .catch(() => {
+        if (active) setSession(SIGNED_OUT_SESSION);
+      });
+
+    return () => {
+      active = false;
+    };
   }, [path]);
 
   /* ── CTA magnetic movement ─────────────────────────────────────── */
@@ -882,8 +928,13 @@ export function SiteHeader() {
           <div className="desktop-btns" style={{
             display: "flex", alignItems: "center", gap: 6, flexShrink: 0, zIndex: 1,
           }}>
-            <Link href="/login" prefetch={false} className="header-login">Login</Link>
-            <ProfileCircle />
+            {!session.signedIn && (
+              <Link href="/login" prefetch={false} className="header-login">Login</Link>
+            )}
+            <ProfileCircle
+              session={session}
+              onSignedOut={() => setSession(SIGNED_OUT_SESSION)}
+            />
 
             {/* ── Magnetic CTA wrapper ── */}
             <motion.div style={{ x: ctaMagX, y: ctaMagY, display: "inline-flex" }}>
@@ -1126,22 +1177,27 @@ export function SiteHeader() {
               transition={{ delay: 0.42, duration: 0.38, ease: easeNav }}
               className="mobile-cta-row"
             >
-              <Link
-                href="/login"
-                prefetch={false}
-                className="header-login"
-                style={{
-                  flex: 1,
-                  justifyContent: "center",
-                  border: "1.5px solid rgba(0,0,0,0.07)",
-                  borderRadius: 14,
-                  background: "rgba(255,255,255,0.55)",
-                }}
-                onClick={() => setMobileOpen(false)}
-              >
-                Login
-              </Link>
-              <ProfileCircle />
+              {!session.signedIn && (
+                <Link
+                  href="/login"
+                  prefetch={false}
+                  className="header-login"
+                  style={{
+                    flex: 1,
+                    justifyContent: "center",
+                    border: "1.5px solid rgba(0,0,0,0.07)",
+                    borderRadius: 14,
+                    background: "rgba(255,255,255,0.55)",
+                  }}
+                  onClick={() => setMobileOpen(false)}
+                >
+                  Login
+                </Link>
+              )}
+              <ProfileCircle
+                session={session}
+                onSignedOut={() => setSession(SIGNED_OUT_SESSION)}
+              />
               <Link
                 href="/book-demo"
                 className="header-book-btn"

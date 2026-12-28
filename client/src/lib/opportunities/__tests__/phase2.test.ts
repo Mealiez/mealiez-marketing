@@ -257,6 +257,51 @@ describe("Phase 2 auth and apply server logic", () => {
     );
   });
 
+  it("redirects HR users to /portal/hr when no next path is given", async () => {
+    const hrSupabase = {
+      ...createMockSupabase({
+        signInResult: { data: { user: createFakeUser(), session: {} }, error: null },
+        existingConsents: [{ id: 1 }],
+      }),
+      from: (table: string) => {
+        if (table === "profiles") {
+          return {
+            select: () => ({
+              eq: () => ({
+                maybeSingle: async () => ({ data: { role: "hr" }, error: null }),
+              }),
+            }),
+            update: () => ({ eq: async () => ({ data: null, error: null }) }),
+          };
+        }
+        return {
+          select: () => ({
+            eq: () => ({
+              eq: () => ({
+                eq: () => ({ limit: async () => ({ data: [{ id: 1 }], error: null }) }),
+              }),
+            }),
+          }),
+        };
+      },
+    } as unknown as SupabaseClient;
+
+    const hrRes = await signInWithSupabase(hrSupabase, {
+      email: "hr@mealiez.in",
+      password: "strongpassword123",
+    });
+    assert.equal(hrRes.ok, true);
+    assert.equal(hrRes.redirectTo, "/portal/hr");
+
+    const explicitNext = await signInWithSupabase(hrSupabase, {
+      email: "hr@mealiez.in",
+      password: "strongpassword123",
+      next: "/opportunities/campus-ambassador/apply",
+    });
+    assert.equal(explicitNext.ok, true);
+    assert.equal(explicitNext.redirectTo, "/opportunities/campus-ambassador/apply");
+  });
+
   it("handles sign-in, password reset request, and password update", async () => {
     const supabase = createMockSupabase({
       signInResult: { data: { user: createFakeUser(), session: {} }, error: null },

@@ -214,6 +214,18 @@ export async function verifySignupOtpWithSupabase(
   };
 }
 
+export function resolvePostLoginPath(
+  role: string | null | undefined,
+  rawNext?: string | null
+): string {
+  if (rawNext && rawNext.trim()) {
+    const candidate = sanitizeNextPath(rawNext, "");
+    if (candidate) return candidate;
+  }
+  if (role === "hr") return "/portal/hr";
+  return "/opportunities";
+}
+
 export async function signInWithSupabase(
   supabase: SupabaseClient,
   input: { email: string; password: string; next?: string | null }
@@ -242,9 +254,15 @@ export async function signInWithSupabase(
 
   await syncUserProfileAndSignupConsent(supabase, data.user);
 
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("role")
+    .eq("id", data.user.id)
+    .maybeSingle();
+
   return {
     ok: true,
-    redirectTo: sanitizeNextPath(input.next, "/opportunities"),
+    redirectTo: resolvePostLoginPath(profile?.role, input.next),
   };
 }
 

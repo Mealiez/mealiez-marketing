@@ -1,4 +1,7 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { isValidOpportunitySlug } from "./validation";
+
+export { isValidOpportunitySlug };
 
 export interface OpenOpportunity {
   id: string;
@@ -12,8 +15,6 @@ export interface OpenOpportunity {
   closes_at: string | null;
   updated_at: string;
 }
-
-const RESERVED_SLUGS = new Set(["apply", "sign-in", "sign-up"]);
 
 export function getPublicSupabaseConfig(): {
   url: string | null;
@@ -46,15 +47,6 @@ export function createPublicSupabaseClient(): SupabaseClient | null {
       detectSessionInUrl: false,
     },
   });
-}
-
-export function isValidOpportunitySlug(slug: unknown): slug is string {
-  return (
-    typeof slug === "string" &&
-    slug.length > 0 &&
-    !RESERVED_SLUGS.has(slug) &&
-    /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)
-  );
 }
 
 export async function fetchOpenOpportunities(): Promise<{
