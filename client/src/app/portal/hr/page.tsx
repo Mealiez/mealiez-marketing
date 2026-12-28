@@ -18,17 +18,20 @@ export default async function HrPortalHomePage() {
     { data: opportunities },
     { data: applications },
     { data: payoutRequests },
+    { data: pendingRules },
   ] = supabase
     ? await Promise.all([
         supabase.from("opportunities").select("id, type, title, status"),
         supabase.from("applications").select("id, opportunity_id, status"),
         supabase.from("payout_requests").select("id, status"),
+        supabase.from("reward_rules").select("id").is("approved_by", null),
       ])
-    : [{ data: [] }, { data: [] }, { data: [] }];
+    : [{ data: [] }, { data: [] }, { data: [] }, { data: [] }];
 
   const openPayoutCount = (payoutRequests || []).filter(
     (p) => p.status === "requested" || p.status === "payment_failed"
   ).length;
+  const pendingRulesCount = (pendingRules || []).length;
 
   const typeByOppId = new Map<string, string>();
   (opportunities || []).forEach((opp) => {
@@ -106,6 +109,12 @@ export default async function HrPortalHomePage() {
           </Link>
           <Link href="/portal/hr/payouts" className="btn-outline">
             Open payout queue ({openPayoutCount})
+          </Link>
+          <Link href="/portal/hr/tasks" className="btn-outline">
+            Manage tasks
+          </Link>
+          <Link href="/portal/hr/rules" className="btn-outline">
+            Rules &amp; Points ({pendingRulesCount} pending)
           </Link>
         </div>
       </div>

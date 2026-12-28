@@ -100,9 +100,12 @@ export default async function HrPortalLayout({
             <Link href="/portal/hr/payouts" className={styles.navLink}>
               Payouts
             </Link>
-            <span className={styles.navDisabled} aria-disabled="true">
-              Tasks &amp; Rules (Phase 6)
-            </span>
+            <Link href="/portal/hr/tasks" className={styles.navLink}>
+              Tasks
+            </Link>
+            <Link href="/portal/hr/rules" className={styles.navLink}>
+              Rules &amp; Points
+            </Link>
             <span className={styles.navDisabled} aria-disabled="true">
               Analytics (Phase 7)
             </span>
