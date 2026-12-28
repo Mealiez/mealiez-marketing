@@ -7,12 +7,14 @@ import { motion, AnimatePresence, useSpring, useTransform } from "framer-motion"
 import { RippleSurface } from "@/components/ux/ripple-effect";
 import { navMenus } from "@/lib/site-data";
 import { Icon } from "@/components/ui/icon";
+import { ProfileCircle } from "@/components/opportunities/profile-circle";
 
 const mainNavLinks = [
-  { href: "/",            label: "Home" },
-  { href: "/pricing",     label: "Pricing" },
-  { href: "/reviews-faqs", label: "Reviews & FAQs" },
-  { href: "/company",     label: "About Company" },
+  { href: "/",                  label: "Home" },
+  { href: "/pricing",           label: "Pricing" },
+  { href: "/reviews-faqs",      label: "Reviews & FAQs" },
+  { href: "/company",           label: "About Company" },
+  { href: "/campus-ambassador", label: "Campus Ambassador" },
 ];
 
 const easeNav    = [0.22, 1, 0.36, 1]    as [number, number, number, number];
@@ -477,6 +479,9 @@ const NAV_CSS = `
     .desktop-btns { display: none !important; }
     .hamburger    { display: flex !important; }
   }
+  @media (min-width: 901px) and (max-width: 1120px) {
+    .nav-link { padding: 6px 9px !important; font-size: 11px !important; }
+  }
   @media (min-width: 901px) {
     .mobile-drawer { display: none !important; }
   }
@@ -502,9 +507,10 @@ export function SiteHeader() {
   const path = usePathname();
   const isActive = (href: string) => path === href || path.startsWith(href + "/");
 
-  const [mobileOpen,      setMobileOpen]      = useState(false);
-  const [mobileProduct,   setMobileProduct]   = useState(false);
-  const [mobileSolutions, setMobileSolutions] = useState(false);
+  const [mobileOpen,          setMobileOpen]          = useState(false);
+  const [mobileProduct,       setMobileProduct]       = useState(false);
+  const [mobileSolutions,     setMobileSolutions]     = useState(false);
+  const [mobileOpportunities, setMobileOpportunities] = useState(false);
   const [scrolled,        setScrolled]        = useState(false);
   const [hidden,          setHidden]          = useState(false);
 
@@ -536,6 +542,7 @@ export function SiteHeader() {
     setMobileOpen(false);
     setMobileProduct(false);
     setMobileSolutions(false);
+    setMobileOpportunities(false);
   }, [path]);
 
   /* ── CTA magnetic movement ─────────────────────────────────────── */
@@ -828,15 +835,55 @@ export function SiteHeader() {
             <Link href="/company" className={`nav-link${isActive("/company") ? " active" : ""}`}>
               About Company
             </Link>
+
+            {/* Opportunities dropdown */}
+            <div className="nav-group">
+              <Link href="/opportunities" className={`nav-link${isActive("/opportunities") ? " active" : ""}`}>
+                Opportunities
+                <svg width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" style={{ opacity: 0.45 }}>
+                  <polyline points="6 9 12 15 18 9"/>
+                </svg>
+              </Link>
+              <div className="nav-dropdown" style={{ left: "auto", right: -12, width: 300, transformOrigin: "top right" }}>
+                <div style={{
+                  background: "linear-gradient(135deg, rgba(234,88,12,0.07), rgba(249,115,22,0.03))",
+                  borderRadius: 10, padding: "8px 12px",
+                  fontSize: 11, color: "#6B7280", marginBottom: 10,
+                  fontFamily: "'Barlow', system-ui, sans-serif",
+                  border: "1px solid rgba(234,88,12,0.08)",
+                  lineHeight: 1.5,
+                }}>
+                  Explore Campus Ambassador and Internship roles at Mealiez.
+                </div>
+                <div style={{ display: "grid", gridTemplateColumns: "1fr", gap: 2 }}>
+                  <Link href="/opportunities"
+                    className={`dropdown-item${path === "/opportunities" ? " active-item" : ""}`}>
+                    <span className="di-icon"><Icon name="grid" size={16} color="#EA580C" /></span>
+                    All Opportunities
+                  </Link>
+                  <Link href="/opportunities/campus-ambassador"
+                    className={`dropdown-item${path === "/opportunities/campus-ambassador" ? " active-item" : ""}`}>
+                    <span className="di-icon"><Icon name="users" size={16} color="#EA580C" /></span>
+                    Campus Ambassador
+                  </Link>
+                  <Link href="/opportunities/internships"
+                    className={`dropdown-item${path === "/opportunities/internships" ? " active-item" : ""}`}>
+                    <span className="di-icon"><Icon name="graduation-cap" size={16} color="#EA580C" /></span>
+                    Internships
+                  </Link>
+                </div>
+              </div>
+            </div>
           </nav>
 
           {/* ════════════════════════════════════════════════════
               DESKTOP RIGHT BUTTONS
           ════════════════════════════════════════════════════ */}
           <div className="desktop-btns" style={{
-            display: "flex", alignItems: "center", gap: 3, flexShrink: 0, zIndex: 1,
+            display: "flex", alignItems: "center", gap: 6, flexShrink: 0, zIndex: 1,
           }}>
-            <Link href="/login" className="header-login">Login</Link>
+            <Link href="/login" prefetch={false} className="header-login">Login</Link>
+            <ProfileCircle />
 
             {/* ── Magnetic CTA wrapper ── */}
             <motion.div style={{ x: ctaMagX, y: ctaMagY, display: "inline-flex" }}>
@@ -1017,6 +1064,52 @@ export function SiteHeader() {
               </Link>
             </motion.div>
 
+            {/* OPPORTUNITIES accordion */}
+            <motion.div
+              initial={{ opacity: 0, y: 22 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.20, duration: 0.38, ease: easeNav }}
+            >
+              <button className="mobile-section-btn" onClick={() => setMobileOpportunities(!mobileOpportunities)}>
+                Opportunities
+                <motion.svg
+                  width="14" height="14" viewBox="0 0 24 24" fill="none"
+                  stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"
+                  animate={{ rotate: mobileOpportunities ? 180 : 0 }}
+                  transition={{ duration: 0.32, ease: easeSpring }}
+                  style={{ flexShrink: 0 }}
+                >
+                  <polyline points="6 9 12 15 18 9"/>
+                </motion.svg>
+              </button>
+              <AnimatePresence>
+                {mobileOpportunities && (
+                  <motion.div
+                    initial={{ height: 0, opacity: 0 }}
+                    animate={{ height: "auto", opacity: 1 }}
+                    exit={{ height: 0, opacity: 0 }}
+                    transition={{ duration: 0.32, ease: easeNav }}
+                    style={{ overflow: "hidden" }}
+                  >
+                    <div className="mobile-submenu">
+                      <Link href="/opportunities" className="mobile-sub-link" onClick={() => setMobileOpen(false)} style={{ fontWeight: 700, color: "#EA580C" }}>
+                        <Icon name="grid" size={18} color="#EA580C" />
+                        All Opportunities
+                      </Link>
+                      <Link href="/opportunities/campus-ambassador" className="mobile-sub-link" onClick={() => setMobileOpen(false)}>
+                        <Icon name="users" size={18} color="#EA580C" />
+                        Campus Ambassador
+                      </Link>
+                      <Link href="/opportunities/internships" className="mobile-sub-link" onClick={() => setMobileOpen(false)}>
+                        <Icon name="graduation-cap" size={18} color="#EA580C" />
+                        Internships
+                      </Link>
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </motion.div>
+
             {/* Divider */}
             <motion.div
               initial={{ opacity: 0, scaleX: 0 }}
@@ -1035,6 +1128,7 @@ export function SiteHeader() {
             >
               <Link
                 href="/login"
+                prefetch={false}
                 className="header-login"
                 style={{
                   flex: 1,
@@ -1047,6 +1141,7 @@ export function SiteHeader() {
               >
                 Login
               </Link>
+              <ProfileCircle />
               <Link
                 href="/book-demo"
                 className="header-book-btn"
